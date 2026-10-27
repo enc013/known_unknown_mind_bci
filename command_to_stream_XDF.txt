@@ -1,0 +1,1 @@
+python -m pyxdf.cli.playback_lsl .\2219_1311_bl.xdf --loop
