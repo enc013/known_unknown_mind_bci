@@ -243,7 +243,7 @@ def compute_bandpower(
     mask = (freqs >= band[0]) & (freqs <= band[1])
     freq_res = freqs[1] - freqs[0] if len(freqs) > 1 else 1.0
     bp = simpson(psd[:, mask], dx=freq_res, axis=1)
-    if relative:
+    if relative & any(bp==np.nan):
         bp /= simpson(psd, dx=freq_res, axis=1)
 
     return bp

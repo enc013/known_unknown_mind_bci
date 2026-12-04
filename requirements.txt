@@ -1,5 +1,7 @@
 python-osc==1.10.2
-pylsl==1.18.2
-pyxdf==1.17.5
+pylsl
+pyxdf
+numpy==1.26.4
 PyQt6==6.11.0
 mne-rt==1.1.0
+asrpy

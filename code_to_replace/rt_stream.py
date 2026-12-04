@@ -491,6 +491,7 @@ class RTStream(ModalityMixin):
         session: str,
         subjects_dir: str,
         montage: Optional[str],
+        asr_parameters:dict = None,
         data_type: str = "eeg",
         mri: bool = False,
         subject_fs_id: str = "fsaverage",
@@ -571,6 +572,7 @@ class RTStream(ModalityMixin):
         self.artifact_correction = artifact_correction
         self.save_nf_signal = save_nf_signal
         self.config_file = config
+        self.asr_parameters = asr_parameters
         self.verbose = verbose
         self.subject_dir = Path(subjects_dir) / f"sub-{subject_id}" / f"ses-{session}"
 
@@ -908,6 +910,7 @@ class RTStream(ModalityMixin):
         time_window: float = 30.0,
         show_topo: bool = False,
         topo_bands: Optional[dict] = None,
+        lda_model: list = None,
         show_brain_activation: bool = False,
         brain_surf: str = "inflated",
         brain_mode: str = "power",
@@ -1152,7 +1155,7 @@ class RTStream(ModalityMixin):
             raise ValueError("`zscore_warmup` must be ≥ 2.")
         if not (0.0 < signal_smoothing <= 1.0):
             raise ValueError("`signal_smoothing` must be in (0, 1].")
-
+        self.lda_model = lda_model
         self._session_start_time = datetime.datetime.now(datetime.timezone.utc)
         self._session_stem = f"sub-{self.subject_id}_ses-{self.session}"
         self._ensure_dirs(include_delays=estimate_delays)
@@ -1487,6 +1490,8 @@ class RTStream(ModalityMixin):
                 _crossed_map: dict = {}
 
                 _vals_temp = []
+
+                
                 for m, fut in zip(mods, futures):
                     nf_val, m_delay = fut.result()
                     # nf_val = _apply_zscore(m, float(nf_val))
@@ -1513,6 +1518,7 @@ class RTStream(ModalityMixin):
 
                 _vals = np.concatenate(_vals_temp)
 
+
                 # _vals = [nf_data[m][-1] for m in mods]
 
                 # _threshs = [
@@ -1526,10 +1532,24 @@ class RTStream(ModalityMixin):
                 #     pass
 
                 if osc_sender is not None:
-                    try:
-                        osc_sender.send_all(self.header_osc, list(_vals.astype(float)))
-                    except Exception:
-                        pass
+                    osc_sender.send_all(self.header_osc, list(_vals.astype(float)))
+                    # try:
+                    if self.lda_model is not None:
+                        lda = self.lda_model
+                        d = _vals.reshape(1,len(_vals))
+
+                        current_cat = lda.predict(d)[0]
+                        probs = lda.predict_proba(d)
+                        if current_cat == 'altered':
+                            current_prob = probs[0][0]
+                        else:
+                            current_prob = probs[0][1]
+                        print('Current State: %s with %0.3f probability'%(current_cat, current_prob))
+                        
+                    # except Exception as e:
+                    #     print(f"Error Type: {type(e).__name__}")
+                    #     print(f"Message: {e}")
+                    #     pass
 
                 if lsl_sender is not None:   
                     try:
@@ -2213,6 +2233,16 @@ class RTStream(ModalityMixin):
         >>> nf.fit_asr(cutoff=5.0)
         >>> nf.record_main(duration=600, artifact_correction="asr")
         """
+        if self.asr_parameters is not None:
+            self.asr = ASRDenoiser(
+                cutoff=self.asr_parameters['cutoff'],
+                max_dropout_fraction=max_dropout_fraction,
+            )
+            self.asr._U = self.asr_parameters['U']
+            self.asr._T = self.asr_parameters['T']
+            self.asr._fitted = True
+            logger.info("ASR fitted (cutoff=%.1f) from baseline.", self.asr_parameters['cutoff'])
+
         if not hasattr(self, "raw_baseline") or self.raw_baseline is None:
             raise RuntimeError("Run record_baseline() before calling fit_asr().")
 

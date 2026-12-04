@@ -603,7 +603,7 @@ class ModalityMixin:
         frange: list,
         chans_ba = list,
         method: str = "welch",
-        relative: bool = False,
+        relative: bool = True,
     ):
         """Mean band power across channels at sensor level."""
 
