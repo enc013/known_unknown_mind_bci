@@ -252,10 +252,16 @@ asr_dir.mkdir(exist_ok=True)
 
 #Number of 1 second epochs for training (3 minutes)
 nb = 120
+ 
+#Finding latest baseline
+latest_file = max(train_dir.glob("*_baseline.xdf"), key=lambda p: p.stat().st_mtime if p.is_file() else 0)
+path_xdf = latest_file
+filepath_unaltered = train_dir / path_xdf
 
-# CHANGE THESE FILES 
-filepath_unaltered = train_dir / 'KAUKM_BM_baseline.xdf'
-filepath_altered = train_dir / 'KAUKM_BM_AVmotor.xdf'
+#Finding latest baseline
+latest_file = max(train_dir.glob("*_altered.xdf"), key=lambda p: p.stat().st_mtime if p.is_file() else 0)
+path_xdf = latest_file
+filepath_altered = train_dir / path_xdf
 
 #Loading training data for participant
 eeg_unaltered = load_xdf_mne(filepath_unaltered)

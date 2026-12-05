@@ -81,7 +81,7 @@ train_dir = Path('data_training')
 model_dir = Path('lda_model')
 asr_dir = Path('data_asr')
 
-#Finding latest LDA model path
+#Finding latest baseline
 latest_file = max(train_dir.glob("*_baseline.xdf"), key=lambda p: p.stat().st_mtime if p.is_file() else 0)
 path_xdf = latest_file
 
@@ -102,11 +102,6 @@ path_asr = latest_file
 with open(path_asr, 'rb') as file:
     # Load the object from the file
     asr_parameters = pickle.load(file)
-
-
-
-# print(asr._U.shape)
-# print(asr._T.shape)
 
 # Loading XDF to get Channel information
 eeg = load_xdf_mne(path_xdf)
